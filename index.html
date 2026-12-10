@@ -602,8 +602,8 @@ audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.a
    previous=b;title.textContent=item.title+' · '+item.author;content.replaceChildren();
    if(item.pdf){
     if(item.note){const n=document.createElement('p');n.textContent=item.note;content.append(n)}
-    const frame=document.createElement('iframe');frame.title=item.title+' PDF';frame.src=item.pdf;content.append(frame);
-    const link=document.createElement('a');link.href=item.pdf;link.target='_blank';link.rel='noopener';link.textContent='PDF अलग टैब में खोलें ↗';content.append(link);
+    const frame=document.createElement('iframe');frame.title=item.title+' PDF';frame.referrerPolicy='no-referrer';frame.loading='lazy';frame.src=item.pdf;content.append(frame);
+    const link=document.createElement('a');link.href=item.pdf;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';link.textContent='PDF अलग टैब में खोलें ↗';content.append(link);
    }else{
     const p=document.createElement('p');p.textContent='इस किताब की पूरी अधिकृत मुफ्त PDF अभी उपलब्ध नहीं मिली है। नीचे दिए लिंक से किताब का आधिकारिक विवरण देखें।';content.append(p);
     const link=document.createElement('a');link.href=item.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent='किताब का विवरण देखें ↗';content.append(link);
