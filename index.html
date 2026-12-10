@@ -711,4 +711,71 @@ const active=Math.min(steps.length-1,Math.floor(p*steps.length));if(active!==las
 function schedule(){if(!raf)raf=requestAnimationFrame(update)}
 addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});document.fonts?.ready.then(schedule);schedule();
 })();
-</script></body></html>
+</script>
+<style id="mobile-layout-fix">
+@media (max-width: 820px) {
+  html,body {max-width:100%;overflow-x:clip}
+  .section {padding-inline:clamp(14px,5vw,36px)}
+  .section > *, .show-card > *, .tt-layout > *, .record-layout > * {min-width:0;max-width:100%}
+  .story {grid-template-columns:minmax(0,1fr);gap:24px;min-height:0;padding-block:64px}
+  .story h2 {font-size:clamp(48px,17vw,120px);overflow-wrap:normal}
+  .story .stamp {margin:12px 0;max-width:100%}
+  .showcase > h2 {font-size:clamp(42px,15vw,110px);margin-bottom:42px}
+  .show-card {width:100%;padding:clamp(12px,4vw,24px)!important;outline-offset:-8px}
+  .card-top {flex-wrap:wrap;align-items:flex-start}
+  .tt-layout,.record-layout {grid-template-columns:minmax(0,1fr)}
+  .tt-deck {width:100%;max-width:460px;margin-inline:auto;padding:12px}
+  .tt-right {width:100%;min-width:0}
+  .tt-controls {justify-content:center;flex-wrap:wrap}
+  .tt-btn {min-width:44px;min-height:44px;flex-shrink:0}
+  .tt-progress {min-width:0}
+  .tt-cd-grid {grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}
+  .gadget-body {width:min(100%,340px);transform:none}
+  .gadget-row {gap:6px;overflow-wrap:anywhere}
+  .gadget-controls {gap:8px;padding:0}
+  .gadget-btns {gap:6px}
+  .gadget-btn {width:34px;height:38px}
+  .gadget-dial {flex-shrink:0;width:44px;height:44px}
+  #books.v21-books {justify-content:flex-start!important;max-width:100%;overflow-x:auto!important}
+  #memoryBook {width:100%;grid-template-columns:repeat(2,minmax(0,1fr));touch-action:pan-y}
+  #memoryBook .memory-sheet {padding:12px 8px;overflow-wrap:anywhere}
+  #memoryBook .memory-photo {width:100%;margin-inline:auto}
+  #memoryBook .memory-photo img {height:clamp(90px,32vw,210px);object-fit:contain}
+  #memoryBook .memory-sheet h4 {font-size:clamp(15px,4vw,25px)}
+  #memoryBook .memory-sheet p {font-size:clamp(11px,2.8vw,14px)}
+  #memoryBook .memory-footer {flex-wrap:wrap;gap:4px}
+  .memory-nav {flex-wrap:wrap;gap:8px}
+  .memory-nav button {min-height:44px}
+  .v21-reader-head {flex-wrap:wrap}
+  .v21-reader-head strong {overflow-wrap:anywhere;min-width:0}
+  .footer {overflow-wrap:anywhere}
+}
+@media (max-width:700px) {
+  .top {gap:8px;padding-inline:5vw}
+  .top .pill {padding:8px 12px;white-space:nowrap}
+  .hero-title {font-size:17vw!important;left:0;width:100%}
+  .hero-bottom {gap:8px;flex-wrap:wrap;bottom:18px}
+  .v13-paper-front .v13-words {font-size:clamp(44px,15vw,105px);margin-top:-20vh;max-width:100%}
+  .v13-words span:nth-child(2) {margin-left:4vw}
+  .v13-words em {font-size:10vw;margin-left:3vw}
+  .v13-chai {width:min(43vw,200px,30vh);right:6%;top:70%}
+  .v13-paper-front .v13-ink {width:20vw;left:7%;bottom:17%}
+  .v13-bottom {right:5%;bottom:5%}
+  #timeline .journey-stage h2 {font-size:clamp(38px,12vw,82px)!important}
+  #timeline .journey-stage .milestones {gap:14px!important;margin-top:8vh!important}
+  #timeline .journey-stage .milestone {flex-basis:min(78vw,320px)!important;min-width:0!important}
+  #timeline .journey-meter {left:5vw;right:5vw;gap:8px;font-size:9px}
+  .contact {min-height:0;padding-block:70px}
+  .contact h2 {font-size:14vw}
+}
+@media (max-width:360px) {
+  .brand {font-size:17px}
+  .gadget-body {padding:12px}
+  .gadget-screen {padding:10px}
+  .gadget-btns {gap:4px}
+  .gadget-btn {width:30px}
+  .tt-now-title {font-size:17px}
+  .memory-nav button {padding-inline:9px}
+}
+</style>
+</body></html>
