@@ -780,7 +780,7 @@ addEventListener('scroll',schedule,{passive:true});addEventListener('resize',sch
 </style>
 <style id="mobile-journey-banner-fix">
 @media(max-width:820px){
-html,body{overflow-x:visible!important;max-width:100%}
+html,body{overflow-x:clip!important;max-width:100%}
 .v14-opening{min-height:0!important;width:100%;overflow:hidden}
 .v14-opening-inner{min-height:0!important;height:auto!important;padding:0!important;aspect-ratio:auto;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}
 .v14-opening-inner>img.mobile-full-banner{display:block!important;visibility:visible!important;width:100%;height:auto;max-width:100%;position:relative;object-fit:contain;content-visibility:visible}
@@ -790,6 +790,16 @@ html,body{overflow-x:visible!important;max-width:100%}
 #timeline .journey-stage .milestones{width:max-content!important;max-width:none!important;overflow:visible!important;touch-action:pan-y}
 #timeline .journey-stage .milestone{flex-shrink:0!important}
 #timeline .journey-meter{bottom:clamp(12px,4svh,35px)}
+}
+</style>
+<style id="viewport-centering-fix">
+html{width:100%;max-width:100%;overflow-x:clip!important}
+body{width:100%;max-width:100%;margin-inline:auto!important;overflow-x:clip!important}
+@media (pointer:coarse){
+body>section,body>main,main>section{box-sizing:border-box;max-width:100%;margin-inline:auto}
+#timeline{overflow:visible!important}
+#timeline .journey-stage{max-width:100%;overflow:hidden!important}
+.v14-opening,.hero,.v13-interlude{max-width:100%;overflow:hidden}
 }
 </style>
 </body></html>
