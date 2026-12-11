@@ -580,11 +580,7 @@ audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.a
  bookCovers['room-number-101.png']='assets/images/img_25.png';
  const items=[
  {title:'मौन की चीख',author:'आकाश तिवारी',cover:'maun-ki-cheekh.png',pdf:'assets/books/pdf/Maun_Ki_Cheekh_Final_Novel_hindi.pdf',tilt:'-3deg'},
- {title:'Room Number 101',author:'Akash Tiwari',cover:'room-number-101.png',pdf:'assets/books/pdf/Room_Number_101_Hindi.pdf',tilt:'2deg'},
- {title:'मुसाफिर कैफ़े',author:'दिव्य प्रकाश दुबे',cover:'musafir.jpg',pdf:'assets/books/pdf/musafir.pdf',tilt:'-4deg'},
- {title:'रेत की मछली',author:'कान्ता भारती',cover:'ret.jpg',pdf:'assets/books/pdf/ret.pdf',tilt:'2deg'},
- {title:'गुनाहों का देवता',author:'धर्मवीर भारती',cover:'gunahon.jpg',pdf:'assets/books/pdf/gunahon-english.pdf',note:'उपलब्ध PDF अंग्रेज़ी अनुवाद है।',tilt:'-2deg'},
- {title:'गोदान',author:'मुंशी प्रेमचंद',cover:'godan.jpg',pdf:'https://www.hindustanbooks.com/books/godan/godan.pdf',tilt:'3deg'}
+ {title:'Room Number 101',author:'Akash Tiwari',cover:'room-number-101.png',pdf:'assets/books/pdf/Room_Number_101_Hindi.pdf',tilt:'2deg'}
  ];
  const shelf=document.getElementById('books');
  if(!shelf)return;
@@ -612,7 +608,7 @@ audio.addEventListener('play',sync);audio.addEventListener('pause',sync);audio.a
   });shelf.append(b);
  });
  const note=shelf.closest('article')?.querySelector('.v12-shelf-scene + .micro');
- if(note)note.textContent='✳ 6 BOOKS · 5 HINDI + 1 ENGLISH TITLE · TAP TO OPEN';
+ if(note)note.textContent='✳ 2 ORIGINAL NOVELS · TAP TO OPEN';
 })();
 </script>
 
