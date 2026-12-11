@@ -891,12 +891,43 @@ const poems=[
  {text:"mujhe Koi unki saadi lakar de do,\nNichod kar mehangi sharab banani hai"}
 ];
 const $=id=>document.getElementById(id),book=$('poetryBook'),cover=$('poetryOpen'),page=$('poetryPage'),turn=$('poetryTurn'),face=$('poetryTurnFace'),prev=$('poetryPrev'),next=$('poetryNext'),close=$('poetryClose'),controls=$('poetryControls'),count=$('poetryCount'),hint=$('poetryHint');
-let index=0,busy=false,gesture=null,suppressClick=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let index=0,busy=false,gesture=null,suppressClick=false,queued=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function render(target,i){target.replaceChildren();const top=document.createElement('span');top.className='poetry-tiny';top.textContent='बेआवाज़ मोहब्बत · पन्ना '+String(i+1).padStart(2,'0');const ornament=document.createElement('span');ornament.className='poetry-ornament';ornament.textContent='☾';const verse=document.createElement('div');verse.className='poetry-verse';verse.textContent=poems[i]?.text||'अभी कोई रचना नहीं जोड़ी गई है।';const signature=document.createElement('span');signature.className='poetry-tiny';signature.textContent='— आकाश तिवारी';target.append(top,ornament,verse,signature)}
-function sync(){count.textContent=String(index+1).padStart(2,'0')+' / '+String(poems.length).padStart(2,'0');prev.disabled=busy||index===0;next.disabled=busy||index>=poems.length-1;close.disabled=busy}
-function open(){if(busy||book.dataset.state!=='closed')return;busy=true;render(page,index);book.dataset.state='opening';cover.tabIndex=-1;controls.hidden=false;hint.textContent='SWIPE OR TAP TO TURN THE PAGE';sync();setTimeout(()=>{book.dataset.state='open';busy=false;sync();page.focus({preventScroll:true})},reduced?0:820)}
+function sync(){count.textContent=String(index+1).padStart(2,'0')+' / '+String(poems.length).padStart(2,'0');prev.disabled=!busy&&index===0;next.disabled=!busy&&index>=poems.length-1;close.disabled=busy}
+function open(){if(busy||book.dataset.state!=='closed')return;busy=true;render(page,index);book.dataset.state='opening';cover.tabIndex=-1;controls.hidden=false;hint.textContent='SWIPE OR TAP TO TURN THE PAGE';sync();setTimeout(()=>{book.dataset.state='open';busy=false;sync();page.focus({preventScroll:true})},reduced?0:540)}
 function shut(){if(busy||book.dataset.state!=='open')return;busy=true;book.dataset.state='closing';controls.hidden=true;hint.textContent='TAP THE COVER TO UNFOLD THE WORDS';setTimeout(()=>{book.dataset.state='closed';cover.tabIndex=0;busy=false;cover.focus({preventScroll:true})},reduced?0:820)}
-function flip(delta){const dest=index+delta;if(busy||book.dataset.state!=='open'||dest<0||dest>=poems.length)return;busy=true;sync();render(face,delta>0?index:dest);if(delta>0)render(page,dest);turn.className='poetry-turn active'+(delta<0?' reverse':'');setTimeout(()=>{index=dest;render(page,index);turn.className='poetry-turn';busy=false;sync()},reduced?10:740)}
-cover.addEventListener('click',open);close.addEventListener('click',shut);prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));page.addEventListener('click',()=>{if(!suppressClick)flip(1);suppressClick=false});book.addEventListener('pointerdown',e=>{gesture={x:e.clientX,y:e.clientY}});book.addEventListener('pointerup',e=>{if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){suppressClick=true;flip(dx<0?1:-1);setTimeout(()=>suppressClick=false,400)}});book.addEventListener('pointercancel',()=>gesture=null);book.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();flip(e.key==='ArrowLeft'?-1:1)}else if(e.key==='Escape')shut()});render(page,index);sync();
+function flip(delta){
+ if(book.dataset.state!=='open')return;
+ if(busy){queued=delta;return}
+ const dest=index+delta;if(dest<0||dest>=poems.length)return;
+ busy=true;sync();render(face,delta>0?index:dest);
+ if(delta>0)render(page,dest);
+ if(reduced){index=dest;render(page,index);busy=false;sync();return}
+ turn.className='poetry-turn active'+(delta<0?' reverse':'');
+ let finished=false,timer;
+ const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);turn.removeEventListener('animationend',onEnd);index=dest;if(delta<0)render(page,index);turn.className='poetry-turn';busy=false;sync();const pending=queued;queued=0;if(pending)requestAnimationFrame(()=>flip(pending))};
+ const onEnd=e=>{if(e.target===turn)finish()};
+ turn.addEventListener('animationend',onEnd);timer=setTimeout(finish,500);
+}
+cover.addEventListener('click',open);close.addEventListener('click',shut);prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));page.addEventListener('click',()=>{if(!suppressClick)flip(1);suppressClick=false});book.addEventListener('pointerdown',e=>{if(!e.isPrimary||book.dataset.state!=='open')return;gesture={x:e.clientX,y:e.clientY}});book.addEventListener('pointerup',e=>{if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25){suppressClick=true;flip(dx<0?1:-1);setTimeout(()=>suppressClick=false,400)}});book.addEventListener('pointercancel',()=>gesture=null);book.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();flip(e.key==='ArrowLeft'?-1:1)}else if(e.key==='Escape')shut()});render(page,index);sync();
 })();
-</script></body></html>
+</script><style id="poetry-physical-pages">
+/* Keep only the moving leaf on the compositor; avoid rasterizing the whole spread. */
+#poetryDiary .poetry-book{perspective:1800px;touch-action:pan-y}
+#poetryDiary .poetry-spread{filter:none!important;box-shadow:0 16px 24px #15111b55;transform-style:preserve-3d;transition:opacity .12s}
+#poetryDiary .poetry-leaf,#poetryDiary .poetry-turn-face,#poetryDiary .poetry-turn-back{background:repeating-linear-gradient(0deg,transparent 0 27px,#a7835b12 28px,transparent 29px),radial-gradient(ellipse at 30% 12%,#fffcf2 0%,#f5e8d2 65%,#dfc8a6 100%);border-color:#bba485}
+#poetryDiary .poetry-left{box-shadow:inset -19px 0 20px #77563837,-2px 1px 0 #e1c9a5,-4px 2px 0 #bda482,-6px 3px 0 #e1c9a5,-8px 4px 0 #95795e}
+#poetryDiary .poetry-right{box-shadow:inset 19px 0 20px #77563837,2px 1px 0 #e1c9a5,4px 2px 0 #bda482,6px 3px 0 #e1c9a5,8px 4px 0 #95795e}
+#poetryDiary .poetry-leaf::before,#poetryDiary .poetry-turn-face::before,#poetryDiary .poetry-turn-back::before{content:'';position:absolute;inset:8px;border:1px solid #bda17a50;pointer-events:none;border-radius:3px}
+#poetryDiary .poetry-leaf::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(95deg,#8b684618,transparent 13%,transparent 88%,#b49b7b1c)}
+#poetryDiary .poetry-turn{transform-style:preserve-3d;backface-visibility:visible;z-index:6}
+#poetryDiary .poetry-turn.active{will-change:transform;animation-duration:.42s;animation-timing-function:cubic-bezier(.24,.68,.24,1)}
+#poetryDiary .poetry-turn-face,#poetryDiary .poetry-turn-back{backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 14px 0 17px #72503b35}
+#poetryDiary .poetry-turn-face{transform:translateZ(.3px)}
+#poetryDiary .poetry-turn-back{transform:rotateY(180deg) translateZ(.3px);background:linear-gradient(95deg,#d9c1a0,#fff6e3 18%,#f2e4cc 85%,#d1b795)}
+#poetryDiary .poetry-cover{transition:transform .5s cubic-bezier(.25,.75,.2,1),left .38s;box-shadow:inset 0 0 0 5px #ffffff08,7px 8px 0 #0c0b11,10px 15px 14px #17142160}
+#poetryDiary .poetry-book[data-state="opening"] .poetry-cover,#poetryDiary .poetry-book[data-state="closing"] .poetry-cover{will-change:transform}
+#poetryDiary .poetry-verse{color:#372b25;line-height:1.8;overscroll-behavior:contain}
+@media(max-width:600px){#poetryDiary .poetry-book{perspective:1000px}#poetryDiary .poetry-turn.active{animation-duration:.36s}#poetryDiary .poetry-left{box-shadow:inset -10px 0 12px #6c493540,-2px 1px 0 #d0b795}}
+@media(prefers-reduced-motion:reduce){#poetryDiary .poetry-cover{transition:none!important}#poetryDiary .poetry-turn.active{animation-duration:.01ms!important}}
+</style></body></html>
