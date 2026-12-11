@@ -370,7 +370,7 @@ html.motion-paused .v16-tear svg,html.motion-paused .v16-parallax{transform:none
 #memoryBook{contain:layout;isolation:isolate;perspective:1400px;transform:none!important}
 #memoryBook .memory-turn.physical-turn{transform:rotateY(var(--turn-angle,0deg))!important;transition:none!important;contain:paint}
 #memoryBook .memory-sheet{min-width:0}
-#memoryBook .flip-face img{width:100%;height:100%;object-fit:cover}
+#memoryBook .flip-face img{width:100%;object-fit:contain;object-position:center}
 @media(max-width:700px){#timeline{min-height:660px!important}#timeline .milestones{margin-top:100px!important;scroll-snap-type:x mandatory}#timeline .milestone{flex-basis:78vw!important}#timeline .path{opacity:.25!important}.v16-grain,.grain{pointer-events:none;opacity:.08!important}}
 @media(prefers-reduced-motion:reduce){#timeline .milestones{scroll-behavior:auto!important;scroll-snap-type:none!important}#memoryBook .memory-turn{transition:none!important}}
 </style><style id="journey-diary-v2">
@@ -391,7 +391,7 @@ html.motion-paused .v16-tear svg,html.motion-paused .v16-parallax{transform:none
 #memoryBook .memory-turn.physical-turn{contain:none!important;backface-visibility:visible;transform:rotateY(var(--turn-angle,0deg))!important;will-change:transform;box-shadow:none!important}
 #memoryBook .memory-sheet,#memoryBook .memory-spine{transform:translateZ(0)}
 #memoryBook .flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-#memoryBook .memory-photo img{display:block;object-fit:cover}
+#memoryBook .memory-photo img{display:block;object-fit:contain;object-position:center}
 @media(max-width:700px){#timeline .journey-stage{min-height:0;padding-top:9vh}#timeline .journey-stage h2{font-size:clamp(45px,13vw,85px)!important}#timeline .journey-stage .milestones{margin-top:14vh!important}#timeline .journey-stage .milestone{flex-basis:78vw!important}#timeline .journey-stage .path{opacity:.16!important}}
 @media(prefers-reduced-motion:reduce){#timeline .journey-stage .milestones{will-change:auto!important}#memoryBook .memory-turn.physical-turn{will-change:auto!important}}
 </style><style id="v13-chai-style">
