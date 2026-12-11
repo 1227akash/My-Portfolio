@@ -936,4 +936,11 @@ cover.addEventListener('click',open);close.addEventListener('click',shut);prev.a
 #poetryDiary .poetry-book[data-state="closed"] .poetry-cover{visibility:visible;pointer-events:auto}
 #poetryDiary .poetry-book[data-state="open"] .poetry-cover{visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#poetryDiary .poetry-book[data-state="closing"] .poetry-cover{transition:none!important}}
+</style><style id="poetry-close-flash-fix">
+/* Fade the open leaves away while the cover closes, never after it lands. */
+#poetryDiary .poetry-book[data-state="closing"] .poetry-spread{visibility:visible;opacity:1;animation:poetrySpreadClose .42s ease-out forwards;transition:none!important;pointer-events:none}
+#poetryDiary .poetry-book[data-state="closed"] .poetry-spread{visibility:hidden!important;opacity:0!important;animation:none!important;transition:none!important;pointer-events:none}
+#poetryDiary .poetry-book[data-state="opening"] .poetry-spread{animation:none!important;transition:opacity .18s ease-out}
+@keyframes poetrySpreadClose{0%,25%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#poetryDiary .poetry-book[data-state="closing"] .poetry-spread{animation:none!important;opacity:0!important;visibility:hidden!important}}
 </style></body></html>
