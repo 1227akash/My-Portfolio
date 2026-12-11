@@ -893,12 +893,13 @@ const poems=[
 const $=id=>document.getElementById(id),book=$('poetryBook'),cover=$('poetryOpen'),page=$('poetryPage'),turn=$('poetryTurn'),face=$('poetryTurnFace'),prev=$('poetryPrev'),next=$('poetryNext'),close=$('poetryClose'),controls=$('poetryControls'),count=$('poetryCount'),hint=$('poetryHint');
 let index=0,busy=false,gesture=null,suppressClick=false,queued=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function render(target,i){target.replaceChildren();const top=document.createElement('span');top.className='poetry-tiny';top.textContent='बेआवाज़ मोहब्बत · पन्ना '+String(i+1).padStart(2,'0');const ornament=document.createElement('span');ornament.className='poetry-ornament';ornament.textContent='☾';const verse=document.createElement('div');verse.className='poetry-verse';verse.textContent=poems[i]?.text||'अभी कोई रचना नहीं जोड़ी गई है।';const signature=document.createElement('span');signature.className='poetry-tiny';signature.textContent='— आकाश तिवारी';target.append(top,ornament,verse,signature)}
-function sync(){count.textContent=String(index+1).padStart(2,'0')+' / '+String(poems.length).padStart(2,'0');prev.disabled=!busy&&index===0;next.disabled=!busy&&index>=poems.length-1;close.disabled=busy}
-function open(){if(busy||book.dataset.state!=='closed')return;busy=true;render(page,index);book.dataset.state='opening';cover.tabIndex=-1;controls.hidden=false;hint.textContent='SWIPE OR TAP TO TURN THE PAGE';sync();setTimeout(()=>{book.dataset.state='open';busy=false;sync();page.focus({preventScroll:true})},reduced?0:540)}
-function shut(){if(busy||book.dataset.state!=='open')return;busy=true;book.dataset.state='closing';controls.hidden=true;hint.textContent='TAP THE COVER TO UNFOLD THE WORDS';setTimeout(()=>{book.dataset.state='closed';cover.tabIndex=0;busy=false;cover.focus({preventScroll:true})},reduced?0:820)}
+function sync(){count.textContent=String(index+1).padStart(2,'0')+' / '+String(poems.length).padStart(2,'0');prev.disabled=false;prev.setAttribute('aria-label',index===0?'Close diary':'Previous poem');prev.title=index===0?'Close diary':'Previous poem';next.disabled=!busy&&index>=poems.length-1;close.disabled=busy}
+function open(){if(busy||book.dataset.state!=='closed')return;busy=true;index=0;queued=0;gesture=null;render(page,index);book.dataset.state='opening';cover.tabIndex=-1;controls.hidden=false;hint.textContent='SWIPE RIGHT ON PAGE 01 TO CLOSE · SWIPE LEFT FOR NEXT';sync();setTimeout(()=>{book.dataset.state='open';busy=false;sync();page.focus({preventScroll:true})},reduced?0:540)}
+function shut(){if(busy||book.dataset.state!=='open')return;busy=true;queued=0;gesture=null;book.dataset.state='closing';controls.hidden=true;hint.textContent='TAP THE COVER TO UNFOLD THE WORDS';setTimeout(()=>{book.dataset.state='closed';index=0;render(page,index);cover.tabIndex=0;busy=false;sync();cover.focus({preventScroll:true})},reduced?0:540)}
 function flip(delta){
  if(book.dataset.state!=='open')return;
  if(busy){queued=delta;return}
+ if(delta<0&&index===0){shut();return}
  const dest=index+delta;if(dest<0||dest>=poems.length)return;
  busy=true;sync();render(face,delta>0?index:dest);
  if(delta>0)render(page,dest);
@@ -930,4 +931,9 @@ cover.addEventListener('click',open);close.addEventListener('click',shut);prev.a
 #poetryDiary .poetry-verse{color:#372b25;line-height:1.8;overscroll-behavior:contain}
 @media(max-width:600px){#poetryDiary .poetry-book{perspective:1000px}#poetryDiary .poetry-turn.active{animation-duration:.36s}#poetryDiary .poetry-left{box-shadow:inset -10px 0 12px #6c493540,-2px 1px 0 #d0b795}}
 @media(prefers-reduced-motion:reduce){#poetryDiary .poetry-cover{transition:none!important}#poetryDiary .poetry-turn.active{animation-duration:.01ms!important}}
+</style><style id="poetry-cover-close-enhancement">
+#poetryDiary .poetry-book[data-state="closing"] .poetry-cover{visibility:visible;z-index:8;pointer-events:none;transition:transform .5s cubic-bezier(.24,.68,.2,1),left .5s cubic-bezier(.24,.68,.2,1)}
+#poetryDiary .poetry-book[data-state="closed"] .poetry-cover{visibility:visible;pointer-events:auto}
+#poetryDiary .poetry-book[data-state="open"] .poetry-cover{visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#poetryDiary .poetry-book[data-state="closing"] .poetry-cover{transition:none!important}}
 </style></body></html>
