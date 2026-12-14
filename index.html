@@ -887,35 +887,164 @@ const diaryOnePoems=[
 ];
 const diaries=[{title:'बेआवाज़ मोहब्बत',lines:['बेआवाज़','मोहब्बत'],subtitle:'शायरी और कविताएँ',poems:diaryOnePoems},{title:'ONSRA',lines:['ONSRA'],subtitle:'',poems:[{"text":"निकाल लाया हूँ पिंजरे से एक परिंदा,\nअब उस परिंदे के दिल से पिंजरा निकालना है।"},{"text":"मेरे हाथों से महक आती रही रात भर,\nरात मैंने सपने में बाल सँवारे थे आपके।"},{"text":"बस एक आखरी इच्छा इतनी सी है कि,\nएक आखरी बार मेरा चेहरा देखने थोड़ा जल्दी आ जाना,\nअर्थी उठाने वाले मेरी तरह इंतजार नहीं करेंगे।।"},{"text":"मेरे मरने पे रोना मत,\nजब साँस ले रहा था तब मुँह फेर लिए।"},{"text":"नदी अपना धर्म ना निभा सकी,\nऔर समन्दर के हिस्से में सिर्फ इंतज़ार आया।"},{"text":"यूं आधी रात को कौन आता है,\nथोड़ा तमीज़ सिखाओ अपनी यादों को।।"},{"text":"किस मुंह से सुलह करूं,\nझगड़ा भी तोह नहीं हुआ।"},{"text":"हार गया मैं दोनों तरफ से,\nना तो तुझे पा सका ना ही भुला सका ।"},{"text":"प्रेम की पहचान संगम नहीं विरह बताती है,\nविरह से पता चलता है संगम कितना गहन था।।"},{"text":"यादों के गिद्ध नोच रहे हैं इश्क़ की लाश को,\nतुम और कितना बची हो, अब सहन नहीं होता।"}]}];
 let selected=0,poems=diaries[0].poems;
-const $=id=>document.getElementById(id),collection=$('poetryCollection'),book=$('poetryBook'),cover=$('poetryOpen'),page=$('poetryPage'),turn=$('poetryTurn'),face=$('poetryTurnFace'),prev=$('poetryPrev'),next=$('poetryNext'),close=$('poetryClose'),controls=$('poetryControls'),count=$('poetryCount'),hint=$('poetryHint');
-let index=0,busy=false,gesture=null,suppressClick=false,queued=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function render(target,i){target.replaceChildren();const top=document.createElement('span');top.className='poetry-tiny';top.textContent=diaries[selected].title+' · पन्ना '+String(i+1).padStart(2,'0');const ornament=document.createElement('span');ornament.className='poetry-ornament';ornament.textContent='☾';const verse=document.createElement('div');verse.className='poetry-verse';verse.textContent=poems[i]?.text||'अभी कोई रचना नहीं जोड़ी गई है।';if(verse.textContent.split('\n').length>=6||verse.textContent.length>220)verse.classList.add('long-poem');const signature=document.createElement('span');signature.className='poetry-tiny';signature.textContent='— आकाश तिवारी';target.append(top,ornament,verse,signature)}
-function sync(){count.textContent=poems.length?String(index+1).padStart(2,'0')+' / '+String(poems.length).padStart(2,'0'):'00 / 00';prev.disabled=false;prev.setAttribute('aria-label',index===0?'Close diary':'Previous poem');prev.title=index===0?'Close diary':'Previous poem';next.disabled=!busy&&index>=poems.length-1;close.disabled=busy}
-function open(){if(busy||book.dataset.state!=='closed')return;busy=true;index=0;queued=0;gesture=null;render(page,index);book.dataset.state='opening';cover.tabIndex=-1;controls.hidden=false;hint.textContent='SWIPE RIGHT ON PAGE 01 TO CLOSE · SWIPE LEFT FOR NEXT';sync();setTimeout(()=>{book.dataset.state='open';busy=false;sync();page.focus({preventScroll:true})},reduced?0:540)}
-function shut(){if(busy||book.dataset.state!=='open')return;busy=true;queued=0;gesture=null;book.dataset.state='closing';controls.hidden=true;hint.textContent='CHOOSE A DIARY TO OPEN';setTimeout(()=>{book.dataset.state='closed';index=0;render(page,index);cover.tabIndex=0;busy=false;sync();book.hidden=true;collection.hidden=false;collection.querySelector('[data-diary="'+selected+'"]').focus({preventScroll:true})},reduced?0:540)}
+const $=id=>document.getElementById(id),collection=$('poetryCollection'),book=$('poetryBook'),cover=$('poetryOpen'),page=$('poetryPage'),turn=$('poetryTurn'),face=$('poetryTurnFace'),prev=$('poetryPrev'),next=$('poetryNext'),close=$('poetryClose'),controls=$('poetryControls'),count=$('poetryCount'),hint=$('poetryHint'),left=book.querySelector('.poetry-left');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const motionOff=()=>reduce.matches||document.documentElement.classList.contains('v7-paused');
+let index=0,busy=false,gesture=null,suppressClick=false,queued=0,fitFrame=0;
+function fitText(target){
+  const verse=target.querySelector('.poetry-verse');
+  if(!verse||!target.clientWidth||!target.clientHeight)return;
+  // Start from the original typography every time. Measuring the actual
+  // laid-out line boxes handles Hindi glyphs, wrapping and custom fonts.
+  verse.style.removeProperty('font-size');
+  const preferred=parseFloat(getComputedStyle(verse).fontSize)||16;
+  const fits=()=>verse.clientHeight>0&&verse.scrollHeight<=verse.clientHeight+1&&verse.scrollWidth<=verse.clientWidth+1;
+  if(fits())return;
+  // Use the largest half-pixel font size that fits the available page area.
+  let lo=16,hi=Math.floor(preferred*2),best=0;
+  while(lo<=hi){
+    const mid=Math.floor((lo+hi)/2);
+    verse.style.fontSize=(mid/2)+'px';
+    if(fits()){best=mid;lo=mid+1}else hi=mid-1;
+  }
+  // Extra-small viewports still get the whole poem, without an inner scroll.
+  if(!best){let size=7.5;verse.style.fontSize=size+'px';while(!fits()&&size>5){size-=.5;verse.style.fontSize=size+'px';}}
+  else verse.style.fontSize=(best/2)+'px';
+}
+function scheduleFit(){
+  if(fitFrame)return;
+  fitFrame=requestAnimationFrame(()=>{fitFrame=0;if(!book.hidden){fitText(page);if(turn.classList.contains('active'))fitText(face);}});
+}
+function render(target,i){
+  target.replaceChildren();
+  const top=document.createElement('span');top.className='poetry-tiny';top.textContent=diaries[selected].title+' · पन्ना '+String(i+1).padStart(2,'0');
+  const ornament=document.createElement('span');ornament.className='poetry-ornament';ornament.textContent='☾';ornament.setAttribute('aria-hidden','true');
+  const verse=document.createElement('div');verse.className='poetry-verse';verse.textContent=poems[i]?.text||'अभी कोई रचना नहीं जोड़ी गई है।';
+  if(verse.textContent.split('\n').length>=6||verse.textContent.length>220)verse.classList.add('long-poem');
+  const signature=document.createElement('span');signature.className='poetry-tiny';signature.textContent='— आकाश तिवारी';
+  target.append(top,ornament,verse,signature);
+  fitText(target);
+}
+function sync(){
+  count.textContent=poems.length?String(index+1).padStart(2,'0')+' / '+String(poems.length).padStart(2,'0'):'00 / 00';
+  prev.disabled=false;prev.setAttribute('aria-label',index===0?'Close diary':'Previous poem');prev.title=index===0?'Close diary':'Previous poem';
+  next.disabled=!busy&&index>=poems.length-1;close.disabled=busy;
+  left.title=index===0?'Close diary':'Previous poem';page.title='Next poem';
+}
+function cancelGesture(){
+  const g=gesture;gesture=null;
+  book.classList.remove('poetry-gesturing');
+  if(g&&book.hasPointerCapture?.(g.id)){try{book.releasePointerCapture(g.id)}catch{}}
+}
+function open(){
+  if(busy||book.dataset.state!=='closed')return;
+  busy=true;index=0;queued=0;cancelGesture();render(page,index);
+  book.dataset.state='opening';cover.tabIndex=-1;controls.hidden=false;
+  hint.textContent='TAP LEFT / RIGHT OR SWIPE TO TURN PAGES';
+  sync();scheduleFit();
+  const ready=()=>{book.dataset.state='open';busy=false;sync();scheduleFit();page.focus({preventScroll:true})};
+  if(motionOff())ready();else setTimeout(ready,540);
+}
+function shut(){
+  if(busy||book.dataset.state!=='open')return;
+  busy=true;queued=0;cancelGesture();controls.hidden=true;book.dataset.state='closing';hint.textContent='CHOOSE A DIARY TO OPEN';
+  const done=()=>{
+    book.dataset.state='closed';turn.className='poetry-turn';index=0;
+    render(page,index);cover.tabIndex=0;busy=false;sync();
+    book.hidden=true;collection.hidden=false;
+    collection.querySelector('[data-diary="'+selected+'"]').focus({preventScroll:true});
+  };
+  if(motionOff())done();else setTimeout(done,540);
+}
 function flip(delta){
- if(book.dataset.state!=='open')return;
- if(busy){queued=delta;return}
- if(delta<0&&index===0){shut();return}
- const dest=index+delta;if(dest<0||dest>=poems.length)return;
- busy=true;sync();render(face,delta>0?index:dest);
- if(delta>0)render(page,dest);
- if(reduced){index=dest;render(page,index);busy=false;sync();return}
- turn.className='poetry-turn active'+(delta<0?' reverse':'');
- let finished=false,timer;
- const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);turn.removeEventListener('animationend',onEnd);index=dest;if(delta<0)render(page,index);turn.className='poetry-turn';busy=false;sync();const pending=queued;queued=0;if(pending)requestAnimationFrame(()=>flip(pending))};
- const onEnd=e=>{if(e.target===turn)finish()};
- turn.addEventListener('animationend',onEnd);timer=setTimeout(finish,500);
+  if(book.dataset.state!=='open')return;
+  if(busy){queued=delta;return}
+  if(delta<0&&index===0){shut();return}
+  const dest=index+delta;if(dest<0||dest>=poems.length)return;
+  if(motionOff()){
+    index=dest;turn.className='poetry-turn';render(page,index);sync();return;
+  }
+  busy=true;sync();render(face,delta>0?index:dest);
+  if(delta>0)render(page,dest);
+  // Both faces use the same paper dimensions. The front is fitted after
+  // making the turn visible, before the animation can paint its first frame.
+  turn.className='poetry-turn active'+(delta<0?' reverse':'');
+  fitText(face);
+  let finished=false,timer;
+  const finish=()=>{
+    if(finished)return;finished=true;clearTimeout(timer);
+    turn.removeEventListener('animationend',onEnd);turn.removeEventListener('animationcancel',onEnd);
+    index=dest;if(delta<0)render(page,index);
+    turn.className='poetry-turn';busy=false;sync();scheduleFit();
+    const pending=queued;queued=0;if(pending)requestAnimationFrame(()=>flip(pending));
+  };
+  const onEnd=e=>{if(e.target===turn)finish()};
+  turn.addEventListener('animationend',onEnd);turn.addEventListener('animationcancel',onEnd);
+  // Keep the fallback slightly longer than the .42/.36s CSS animation.
+  timer=setTimeout(finish,520);
 }
 function chooseDiary(i){
-if(busy||book.dataset.state!=='closed')return;
-selected=i;poems=diaries[i].poems;index=0;const d=diaries[i];
-for(const node of [cover.querySelector('strong'),book.querySelector('.poetry-dedication strong')]){node.replaceChildren(...d.lines.flatMap((line,n)=>n?[document.createElement('br'),document.createTextNode(line)]:[document.createTextNode(line)]))}
-cover.querySelector('i').textContent=d.subtitle;book.querySelector('.poetry-dedication em').textContent=i===0?'कुछ जज़्बात, कुछ अल्फ़ाज़।':'';
-book.dataset.diary=String(i);collection.hidden=true;book.hidden=false;render(page,index);sync();requestAnimationFrame(()=>requestAnimationFrame(open));
+  if(busy||book.dataset.state!=='closed'||!diaries[i])return;
+  selected=i;poems=diaries[i].poems;index=0;const d=diaries[i];
+  for(const node of [cover.querySelector('strong'),book.querySelector('.poetry-dedication strong')]){
+    node.replaceChildren(...d.lines.flatMap((line,n)=>n?[document.createElement('br'),document.createTextNode(line)]:[document.createTextNode(line)]));
+  }
+  cover.querySelector('i').textContent=d.subtitle;
+  book.querySelector('.poetry-dedication em').textContent=i===0?'कुछ जज़्बात, कुछ अल्फ़ाज़।':'';
+  book.dataset.diary=String(i);collection.hidden=true;book.hidden=false;
+  render(page,index);sync();scheduleFit();requestAnimationFrame(()=>requestAnimationFrame(open));
 }
 collection.querySelectorAll('[data-diary]').forEach(button=>button.addEventListener('click',()=>chooseDiary(Number(button.dataset.diary))));
-cover.addEventListener('click',open);close.addEventListener('click',shut);prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));page.addEventListener('click',()=>{if(!suppressClick)flip(1);suppressClick=false});book.addEventListener('pointerdown',e=>{if(!e.isPrimary||book.dataset.state!=='open')return;gesture={x:e.clientX,y:e.clientY}});book.addEventListener('pointerup',e=>{if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;gesture=null;if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25){suppressClick=true;flip(dx<0?1:-1);setTimeout(()=>suppressClick=false,400)}});book.addEventListener('pointercancel',()=>gesture=null);book.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();flip(e.key==='ArrowLeft'?-1:1)}else if(e.key==='Escape')shut()});render(page,index);sync();
+cover.addEventListener('click',open);close.addEventListener('click',shut);
+prev.addEventListener('click',()=>flip(-1));next.addEventListener('click',()=>flip(1));
+// Desktop spread: the left leaf goes back, the right leaf advances.
+// Mobile: use both halves of the visible reading page, not only the narrow spine.
+book.addEventListener('click',e=>{
+  if(book.dataset.state!=='open')return;
+  if(suppressClick){suppressClick=false;return}
+  if(e.target instanceof Element&&e.target.closest('button,a,input'))return;
+  const rect=book.getBoundingClientRect(),reading=page.getBoundingClientRect();
+  const mobile=matchMedia('(max-width:600px)').matches;
+  const split=mobile?reading.left+reading.width/2:rect.left+rect.width/2;
+  flip(e.clientX<split?-1:1);
+});
+// Pointer capture keeps mouse/touch drags working even if a swipe leaves
+// the page. Vertical gestures remain native document scrolling.
+book.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||book.dataset.state!=='open')return;
+  if(e.target instanceof Element&&e.target.closest('button,a,input'))return;
+  suppressClick=false;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,horizontal:false};
+  book.classList.add('poetry-gesturing');
+  try{book.setPointerCapture(e.pointerId)}catch{}
+});
+book.addEventListener('pointermove',e=>{
+  const g=gesture;if(!g||g.id!==e.pointerId)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.15)g.horizontal=true;
+  if(g.horizontal&&e.cancelable)e.preventDefault();
+});
+book.addEventListener('pointerup',e=>{
+  const g=gesture;if(!g||g.id!==e.pointerId)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  const threshold=Math.max(28,Math.min(54,book.clientWidth*.10));
+  const swipe=Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)*1.2;
+  cancelGesture();
+  // A pointerup after a drag may also synthesize a click; consume it once.
+  if(swipe){
+    suppressClick=true;flip(dx<0?1:-1);
+  }else if(Math.abs(dx)>12||Math.abs(dy)>12){suppressClick=true;}
+});
+book.addEventListener('pointercancel',cancelGesture);
+book.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)cancelGesture()});
+book.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();flip(e.key==='ArrowLeft'?-1:1)}
+  else if(e.key==='Escape'){e.preventDefault();shut()}
+});
+addEventListener('resize',scheduleFit,{passive:true});
+document.fonts?.ready.then(scheduleFit);
+document.fonts?.addEventListener?.('loadingdone',scheduleFit);
+if('ResizeObserver' in window)new ResizeObserver(scheduleFit).observe(book);
+render(page,index);sync();
 })();
 </script><style id="poetry-physical-pages">
 /* Keep only the moving leaf on the compositor; avoid rasterizing the whole spread. */
@@ -972,4 +1101,20 @@ cover.addEventListener('click',open);close.addEventListener('click',shut);prev.a
 .perf-offscreen .v14-center-art,.perf-offscreen .v14-bottom b,
 .perf-offscreen .chai-body,.perf-offscreen .chai-eyes,
 .perf-offscreen .chai-steam{animation-play-state:paused!important}
-</style></body></html>
+</style>
+<style id="poetry-diary-gesture-and-fit">
+/* Fit every complete poem onto its paper leaf; never create a nested scroller. */
+#poetryDiary .poetry-book,#poetryDiary .poetry-leaf,#poetryDiary .poetry-verse{touch-action:pan-y}
+#poetryDiary .poetry-left{cursor:pointer}
+#poetryDiary .poetry-leaf,#poetryDiary .poetry-turn-face{min-height:0}
+#poetryDiary .poetry-book .poetry-verse{
+  flex:0 1 auto;min-height:0;max-width:100%;overflow:hidden;overscroll-behavior:auto;
+  scrollbar-width:none;overflow-wrap:anywhere
+}
+#poetryDiary .poetry-verse::-webkit-scrollbar{display:none}
+#poetryDiary .poetry-book .poetry-verse.long-poem{line-height:1.5}
+#poetryDiary .poetry-right>.poetry-tiny,#poetryDiary .poetry-turn-face>.poetry-tiny,
+#poetryDiary .poetry-ornament{flex-shrink:0}
+#poetryDiary .poetry-gesturing,#poetryDiary .poetry-gesturing *{user-select:none;-webkit-user-select:none}
+</style>
+</body></html>
