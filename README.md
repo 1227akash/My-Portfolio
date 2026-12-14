@@ -62,3 +62,27 @@ Then open `http://localhost:8080` in your browser.
 **Made with ❤️ by [Akash Tiwari](https://github.com/1227akash)**
 
 </div>
+
+## Motion & winter enhancement
+
+The existing design, content and responsive layout are preserved. The new transparent
+snowfall layer uses GPU-rendered particles on suitable desktop devices, with a
+lightweight Canvas 2D fallback for touch devices, low-memory devices, and browsers
+without WebGL. The existing **Pause Motion** control pauses snow and new decorative
+effects; the operating system's reduced-motion preference is also honored. Hidden
+tabs stop the new animation loops.
+
+- **Lenis**: smooth desktop wheel/trackpad scrolling; touch scrolling remains native.
+- **GSAP + ScrollTrigger**: small button and card-heading transitions while preserving
+  the existing sticky timeline and document scroll calculations.
+- **Vanta.js + Three.js**: transparent, custom GPU-driven snow on capable desktops;
+  loaded only after the initial page is ready.
+- **React Bits / ClickSpark-inspired feedback**: a small static-site adaptation of the
+  radial spark interaction, no React runtime required.
+- **Video-inspired microinteractions**: real loading shimmer, input/volume feedback,
+  particle confirmation, accessible contact power controls, and the existing
+  scroll progress and swipeable diary interactions.
+
+All required runtime scripts are served locally. No new external CDN or broader
+Content Security Policy is required. Third-party versions and licenses are listed
+in [assets/vendor/NOTICE.md](assets/vendor/NOTICE.md).
