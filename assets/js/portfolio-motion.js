@@ -21,7 +21,10 @@
   const random=(lo,hi)=>lo+Math.random()*(hi-lo);
   const flake=()=>({x:random(0,width),y:random(0,height),r:random(.7,2.2),speed:random(14,42),drift:random(4,13),phase:random(0,Math.PI*2),alpha:random(.24,.64)});
   function resize(){
-    width=innerWidth;height=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);
+    const nextDpr=Math.min(devicePixelRatio||1,desktop.matches?1.35:1.15);
+    const nextHeight=desktop.matches?innerHeight:Math.ceil(innerHeight/160)*160;
+    if(width===innerWidth && height===nextHeight && dpr===nextDpr)return;
+    width=innerWidth;height=nextHeight;dpr=nextDpr;
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);
     const count=Math.min(desktop.matches?100:44,Math.max(20,Math.round(width*height/14000)));
@@ -36,6 +39,8 @@
     frame=0;
     if(!enabled() || !ctx) return;
     if(gpuRunning && !bursts.length){ctx.clearRect(0,0,width,height);last=0;return;}
+    // Keep input feedback at display speed. Snow alone needs fewer repaints.
+    if(!bursts.length && last && now-last < 1000/45-1){schedule();return;}
     const dt=last?Math.min((now-last)/1000,.05):0;
     last=now;
     ctx.clearRect(0,0,width,height);
@@ -98,7 +103,7 @@
     gpuLoading=true;
     try{
       if(!window.THREE) await loadScript('assets/vendor/three-0.134.0.min.js');
-      const {createSnow}=await import('./vanta-snow.js');
+      const {createSnow}=await import('./vanta-snow.js?v=2');
       if(!enabled()||!desktop.matches)return;
       webgl.hidden=false;
       gpu=createSnow(webgl,window.THREE);
@@ -132,7 +137,7 @@
   function syncScroll(){
     if(enabled()&&desktop.matches&&window.Lenis){
       if(!lenis){
-        lenis=new Lenis({autoRaf:true,lerp:.13,smoothWheel:true,syncTouch:false,anchors:true,
+        lenis=new Lenis({autoRaf:true,lerp:.105,smoothWheel:true,syncTouch:false,anchors:true,
           prevent:node=>node instanceof Element&&!!node.closest('.memory-book,.poetry-book,input,textarea,select,dialog,.v21-books,[data-lenis-prevent]')});
       }
     }else if(lenis){lenis.destroy();lenis=null;}
@@ -222,7 +227,11 @@
     }
     syncScroll();syncEntrances();
   }
-  addEventListener('resize',()=>{resize();schedule();},{passive:true});
+  let resizeFrame=0;
+  addEventListener('resize',()=>{
+    if(resizeFrame)return;
+    resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize();schedule();});
+  },{passive:true});
   document.addEventListener('visibilitychange',sync);
   motionButton?.addEventListener('click',sync);
   reduce.addEventListener('change',sync);

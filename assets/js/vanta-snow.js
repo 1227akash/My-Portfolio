@@ -56,7 +56,7 @@ export function createSnow(el, THREE) {
     }
     onResize() {
       if (!this.snowUniforms || !this.renderer) return;
-      const ratio=Math.min(devicePixelRatio||1,1.6);
+      const ratio=Math.min(devicePixelRatio||1,1.35,Math.sqrt(2400000 / Math.max(1,this.width*this.height)));
       this.renderer.setPixelRatio(ratio);
       this.snowUniforms.dpr.value=ratio;
       this.snowUniforms.viewportHeight.value=this.height;
